@@ -943,7 +943,8 @@ let H={a:1,g:2};      // selección del héroe (Panorama)
 let CG=-1;            // grado en Competencias (-1 = todos)
 const PAGES=[['panorama','Panorama'],['participacion','Participación'],['niveles','Niveles de logro'],['competencias','Competencias'],['ie','Instituciones'],['rei','Redes (REI)'],['mon','Focalizada'],['items','Ítems'],['mapa','Mapa']];
 // qué filtros usa cada página
-const USE={mon:{area:1,areaonly:1},panorama:{geo:1,sec:1},participacion:{geo:1,sec:1,area:1,niv:1,grado:1},niveles:{geo:1,sec:1,area:1,niv:1,grado:1},competencias:{geo:1,sec:1,area:1,niv:1},mapa:{geo:1,area:1,niv:1,grado:1},items:{none:'Los estadísticos de los ítems se calculan con todos los estudiantes de Lima Metropolitana que rindieron C1 y C2; no cambian con los filtros.'},ie:{geo:1,sec:1},rei:{geo:1,noie:1,area:1,niv:1,grado:1}};
+const USE0={mon:{area:1,areaonly:1},panorama:{geo:1,sec:1},participacion:{geo:1,sec:1,area:1,niv:1,grado:1},niveles:{geo:1,sec:1,area:1,niv:1,grado:1},competencias:{geo:1,sec:1,area:1,niv:1},mapa:{geo:1,area:1,niv:1,grado:1},items:{none:'Los estadísticos de los ítems se calculan con todos los estudiantes de Lima Metropolitana que rindieron C1 y C2; no cambian con los filtros.'},ie:{geo:1,sec:1},rei:{geo:1,noie:1,area:1,niv:1,grado:1}};
+const USE=Object.assign({},USE0);Object.defineProperty(USE,'competencias',{get(){return (typeof S!=='undefined'&&S.a===0)?USE0.niveles:USE0.competencias}});
 let page='panorama';
 
 /* ---------- filtrado y agregación ---------- */
@@ -1061,6 +1062,9 @@ function pageNiveles0(){
 const dimName=(a,g)=>a===1?'competencia':g===3?'desempeño':'capacidad';
 function compStats(v,s,d){const o=V(v,'c'+s+'o'),i=V(v,'c'+s+'i'),p=V(v,'c'+s+'p'),l=V(v,'c'+s+'l'),n=i+p+l,B=V(v,'l0')+V(v,'l1')+V(v,'l2');return {o,i,p,l,n,acc:B?100*o/(B*d.k):null}}
 function pageCompetencias(){
+  if(S.a===0){const h='<h2>Niveles de logro en '+AR[0]+'</h2>';const gs0=GR.map((x,i)=>i).filter(i=>S.niv<0||GRN(i)===S.niv);if(CG<0||!gs0.includes(CG))CG=gs0[0];
+    const it='<h2 style="margin-top:28px">Resultados por pregunta · '+GR[CG][2]+'</h2><div class="ctrl">'+gs0.map(g=>'<button class="chip'+(CG===g?' on':'')+'" data-cg="'+g+'">'+GR[g][2]+'</button>').join('')+'</div>'+itemCharts(CG,D.tests['0|'+CG]);
+    return pageNiveles0().replace(h,'<h2>Competencia en '+AR[0]+'</h2><div class="warn" style="margin:6px 0 10px">Comunicación evalúa una sola competencia: <b>Lee diversos tipos de textos escritos en su lengua materna</b>. Por eso su nivel de logro es el mismo de la prueba y coincide con la página Niveles de logro.</div>')+it}
   const gs=GR.map((x,i)=>i).filter(i=>S.niv<0||GRN(i)===S.niv);if(CG>=0&&!gs.includes(CG))CG=-1;
   let o='<h2>Competencias en '+AR[S.a]+'</h2><p class="lead">'+esc(scope())+'. % de acierto y nivel de los estudiantes en cada '+(S.a===1?'competencia':'capacidad')+', con los mismos cortes del nivel general. Se reporta por grupo, no por estudiante.</p>';
   o+='<div class="ctrl"><button class="chip'+(CG<0?' on':'')+'" data-cg="-1">Todos los grados</button>'+gs.map(g=>{const has=D.tests[S.a+'|'+g].comp.length;return '<button class="chip'+(CG===g?' on':'')+(has?'':' na')+'" data-cg="'+g+'"'+(has?'':' title="Sin tabla de especificaciones de OGP"')+'>'+GR[g][2]+'</button>'}).join('')+'<span style="margin-left:auto">'+key()+'</span></div>';
@@ -1081,18 +1085,20 @@ function pageCompetencias(){
     o+='<div class="sec"><h3>Estudiantes en Logrado por '+dimName(S.a,g)+' y UGEL</h3><div class="tbl"><table class="t"><thead><tr><th class="l">UGEL</th><th>Estudiantes</th>'+T.comp.map((d,s)=>'<th style="color:'+CC[s]+'">'+esc(d.d)+'</th>').join('')+'</tr></thead><tbody>'+
       bu.map(([k,x])=>'<tr class="clk" data-u="'+k+'"><td class="l">'+esc(D.ugel[k])+'</td><td>'+fmt(V(x,'b'))+'</td>'+T.comp.map((d,s)=>cell(compStats(x,s,d),d)).join('')+'</tr>').join('')+
       '<tr class="tot"><td class="l">'+esc(scope())+'</td><td>'+fmt(V(v,'b'))+'</td>'+T.comp.map((d,s)=>cell(compStats(v,s,d),d)).join('')+'</tr></tbody></table></div><p class="note">% y cantidad en Logrado; pasa el cursor para ver Inicio y Proceso. En gris, % de acierto de las '+(S.a===1?'competencias':'capacidades')+' sin niveles. <a href="#" data-cpdl="'+g+'">Descargar resultados por IE (Excel)</a></p></div>'}
-  // por pregunta
+  o+=itemCharts(g,T);
+  return o}
+function itemCharts(g,T){
   let n=0;const c=new Float64Array(46);
   for(let j=0;j<NI;j++){const b=j*IW;if(IT[b+1]!==g||IT[b+2]!==S.a||!ieOk(IT[b]))continue;n+=IT[b+3];for(let i=0;i<46;i++)c[i]+=IT[b+4+i]}
-  const ci=nm=>T.comp.findIndex(d=>d.d===nm);
-  const chart=off=>{if(!n)return '<div class="empty">Sin estudiantes con C1 y C2 en este filtro.</div>';const w=1000,H=152,y0=8,ih=118,bw=28,step=w/23;
+  const uno=S.a===0,ci=nm=>uno?-1:T.comp.findIndex(d=>d.d===nm);
+  const chart=off=>{if(!n)return '<div class="empty">Sin estudiantes con C1 y C2 en este filtro.</div>';const w=1000,H=160,y0=16,ih=118,bw=28,step=w/23;
     let s='<svg viewBox="0 0 '+w+' '+H+'" style="width:100%;display:block" role="img" aria-label="Porcentaje de acierto por pregunta">';
     for(const v of [25,50,75])s+='<line x1="0" x2="'+w+'" y1="'+(y0+ih*(1-v/100))+'" y2="'+(y0+ih*(1-v/100))+'" stroke="#e3e9f3"/>';
     for(let i=0;i<23;i++){const p=100*c[off+i]/n,x=i*step+(step-bw)/2,hh=ih*p/100,nm='C'+(off?2:1)+'-'+String(i+1).padStart(2,'0'),k=ci(T.itc[off+i]),col=k>=0?CC[k]:'var(--ink)';
-      s+='<g data-tip="'+esc('<b>'+nm+'</b>'+(T.itc[off+i]?'<br>'+T.itc[off+i]:'')+'<br>Acierto: '+p.toFixed(1)+' %')+'"><rect x="'+x+'" y="'+y0+'" width="'+bw+'" height="'+ih+'" fill="#f1f4f9" rx="3"/><rect x="'+x+'" y="'+(y0+ih-hh)+'" width="'+bw+'" height="'+hh+'" fill="'+col+'" rx="3" opacity=".88"/><text x="'+(x+bw/2)+'" y="'+(y0+ih-hh-4)+'" text-anchor="middle" font-size="11" font-weight="700" fill="'+col+'">'+Math.round(p)+'</text><text x="'+(x+bw/2)+'" y="'+(y0+ih+16)+'" text-anchor="middle" font-size="10" fill="#61708a">'+nm.slice(3)+'</text></g>'}
+      s+='<g data-tip="'+esc('<b>'+nm+'</b>'+(T.itc[off+i]&&!uno?'<br>'+T.itc[off+i]:'')+'<br>Acierto: '+p.toFixed(1)+' %')+'"><rect x="'+x+'" y="'+y0+'" width="'+bw+'" height="'+ih+'" fill="#f1f4f9" rx="3"/><rect x="'+x+'" y="'+(y0+ih-hh)+'" width="'+bw+'" height="'+hh+'" fill="'+col+'" rx="3" opacity=".88"/><text x="'+(x+bw/2)+'" y="'+(y0+ih-hh-4)+'" text-anchor="middle" font-size="10" font-weight="700" fill="'+col+'">'+p.toFixed(1)+'%</text><text x="'+(x+bw/2)+'" y="'+(y0+ih+16)+'" text-anchor="middle" font-size="10" fill="#61708a">'+nm.slice(3)+'</text></g>'}
     return s+'</svg>'};
-  o+='<div class="sec panel"><h3>Cuadernillo 1: % de acierto por pregunta</h3>'+chart(0)+'</div><div class="panel" style="margin-top:16px"><h3>Cuadernillo 2: % de acierto por pregunta</h3>'+chart(23)+'</div>';
-  o+='<div class="key" style="margin-top:10px">'+(T.comp.length?T.comp.map((d,s)=>'<span><i style="background:'+CC[s]+'"></i>'+esc(d.d)+'</span>').join(''):'')+'<span>'+fmt(n)+' estudiantes con C1 y C2 · no se filtra por sección</span></div>';
+  let o='<div class="sec panel"><h3>Cuadernillo 1: % de acierto por pregunta</h3>'+chart(0)+'</div><div class="panel" style="margin-top:16px"><h3>Cuadernillo 2: % de acierto por pregunta</h3>'+chart(23)+'</div>';
+  o+='<div class="key" style="margin-top:10px">'+(T.comp.length&&!uno?T.comp.map((d,s)=>'<span><i style="background:'+CC[s]+'"></i>'+esc(d.d)+'</span>').join(''):'')+'<span>'+fmt(n)+' estudiantes con C1 y C2 · no se filtra por sección</span></div>';
   return o}
 function dlComp(g){const T=D.tests[S.a+'|'+g],m=agg({a:S.a,g},x=>R[x]);
   const H=[['Cód. modular'],['Cód. local'],['REI'],['UGEL'],['Distrito'],['Institución educativa'],['Grado'],['Área'],['Estudiantes C1 y C2']];
@@ -1368,7 +1374,7 @@ const LIVE={"T":{"Lectura|2.º primaria":{"thg":[-5.031,-3.8674,-3.2961,-2.9032,
 const LCK='erla_focalizada_cortes_v2';let LC={};try{LC=JSON.parse(localStorage.getItem(LCK)||'{}')}catch(e){}
 const ANM=['Lectura','Matemática'],lk=(a,g)=>ANM[a]+'|'+GR[g][2];
 function lsave(){try{localStorage.setItem(LCK,JSON.stringify(LC))}catch(e){}}
-function lcut(a,g){const k=lk(a,g),t=LIVE.T[k],c=LC[k];return c&&(c.P!==t.dP||c.L!==t.dL)?{P:c.P,L:c.L,mod:true}:{P:t.dP,L:t.dL,mod:false}}
+function lcut(a,g){const t=LIVE.T[lk(a,g)];return {P:t.dP,L:t.dL,mod:false}}
 const anyMod=()=>Object.keys(LC).length>0;
 function thCut(a,g,w){const t=LIVE.T[lk(a,g)],c=lcut(a,g),d=w==='P'?t.dP:t.dL;return c[w]===d?(w==='P'?t.rpP:t.rpL):t.thg[Math.min(c[w],46)]}
 function compCut(a,g,ci,w){const tk=LIVE.T[lk(a,g)].comps[ci][2],th=thCut(a,g,w);for(let k=0;k<tk.length;k++)if(tk[k]>=th-1e-9)return k;return tk.length}
@@ -1389,11 +1395,12 @@ function pageMon(){
   const tot={i:0,p:0,l:0,n:0};byG.forEach(x=>{tot.i+=x.i;tot.p+=x.p;tot.l+=x.l;tot.n+=x.n});
   let o='<h2>Evaluación focalizada · aplicada por especialistas</h2><p class="lead">ERLA de Salida 2026 aplicada por especialistas y acompañantes en '+MON.n_ie+' instituciones educativas focalizadas ('+MON.n_loc+' locales, primaria y secundaria) de las '+MON.n_ugel+' UGEL. Cada respuesta se calificó con la clave oficial (1 correcta, 0 incorrecta). '+AR[a]+'.</p>'+modBadge();
   o+='<div class="figs" style="margin-top:0"><div><b>'+fmt(MON.n_nom)+'</b><span>estudiantes en la nómina</span></div><div><b>'+fmt(tot.n)+'</b><span>con los dos cuadernillos en '+AR[a]+'</span></div><div><b>'+fmt(MON.n_apl)+'</b><span>especialistas y acompañantes aplicadores</span></div><div><b style="color:var(--log)">'+f1(pc(tot.l,tot.n))+'</b><span>en Logrado ('+fmt(tot.l)+' estudiantes)</span></div></div>';
-  o+='<div class="ptabs">'+[['res','Nivel de logro por grado'],['comp','Competencias'],['ug','Por UGEL'],['ie','Por institución educativa'],['cut','Puntos de corte (editar)'],['cor','Registro y descargas']].map(([k,l])=>'<button class="'+(MTAB===k?'on':'')+'" data-mtab="'+k+'">'+l+'</button>').join('')+'</div>';
+  o+='<div class="ptabs">'+[['res','Nivel de logro por grado'],['comp','Competencias'],['ug','Por UGEL'],['ie','Por institución educativa'],['cor','Registro y descargas']].map(([k,l])=>'<button class="'+(MTAB===k?'on':'')+'" data-mtab="'+k+'">'+l+'</button>').join('')+'</div>';
   const row=(lab,sub,s,w)=>'<div class="srow" style="grid-template-columns:'+(w||'150px')+' 1fr 64px;cursor:default"><span class="lab"><b>'+lab+'</b>'+(sub?'<br><span class="muted" style="font-size:11.5px">'+sub+'</span>':'')+'</span>'+strip(s,24,1)+'<span class="v">'+f1(pc(s.l,s.n))+'</span></div>';
   const chips='<div class="ctrl" style="margin-bottom:12px">'+GR.map((g,i)=>'<button class="chip'+(FG===i?' on':'')+'" data-fg="'+i+'">'+g[2]+'</button>').join(' ')+'</div>';
-  if(MTAB==='res'){
-    o+='<div class="panel"><h3>Nivel de logro por grado · '+AR[a]+'</h3>'+GR.map((g,gi)=>{const x=byG.get(gi),c=lcut(a,gi);return x?row(g[2],fmt(x.n)+' estudiantes · Proceso desde '+c.P+' y Logrado desde '+c.L+' respuestas correctas de 46'+(c.mod?' · <b style="color:#b97a00">modificado</b>':LIVE.T[lk(a,gi)].esp?' · acordado':''),o3(x),'360px'):''}).join('')+row('Total',fmt(tot.n)+' estudiantes',tot,'360px')+'<div style="margin-top:8px">'+key()+'</div></div>';
+  if(MTAB==='res'||(MTAB==='comp'&&a===0)){
+    if(MTAB==='comp')o+='<div class="warn" style="margin-bottom:12px">Comunicación evalúa una sola competencia: <b>Lee diversos tipos de textos escritos en su lengua materna</b>. Por eso su nivel de logro es el mismo de la prueba (pestaña Nivel de logro por grado).</div>';
+    o+='<div class="panel"><h3>'+(MTAB==='comp'?'Competencia · Lee diversos tipos de textos escritos en su lengua materna':'Nivel de logro por grado · '+AR[a])+'</h3>'+GR.map((g,gi)=>{const x=byG.get(gi),c=lcut(a,gi);return x?row(g[2],fmt(x.n)+' estudiantes · Proceso desde '+c.P+' y Logrado desde '+c.L+' respuestas correctas de 46'+(c.mod?' · <b style="color:#b97a00">modificado</b>':LIVE.T[lk(a,gi)].esp?' · acordado':''),o3(x),'360px'):''}).join('')+row('Total',fmt(tot.n)+' estudiantes',tot,'360px')+'<div style="margin-top:8px">'+key()+'</div></div>';
   }else if(MTAB==='comp'){
     const k=lk(a,FG),C=LIVE.T[k].comps;
     o+=chips+'<div class="panel"><h3>Competencias · '+AR[a]+' · '+GR[FG][2]+'</h3>'+(C.length?liveComp(a,FG).map(c=>c.niv?row(esc(c.name),c.K+' ítems · '+f1(100*c.sum/c.n/c.K)+' de acierto · Proceso desde '+Math.min(c.cP,c.K)+' y Logrado desde '+(c.cL>c.K?'— (inalcanzable)':c.cL)+' correctas',c,'440px'):'<div class="srow" style="grid-template-columns:440px 1fr;cursor:default"><span class="lab"><b>'+esc(c.name)+'</b><br><span class="muted" style="font-size:11.5px">'+c.K+' ítems · '+f1(100*c.sum/c.n/c.K)+' de acierto</span></span><span class="muted">Solo % de acierto: con menos de 8 ítems no se clasifica por niveles.</span></div>').join('')+'<div style="margin-top:8px">'+key()+'</div><p class="note">Cada competencia usa el mismo punto de corte del nivel general, aplicado solo a sus ítems; si cambias el corte general, el de las competencias se recalcula solo.</p>'
@@ -1407,9 +1414,9 @@ function pageMon(){
     const cuad=MON.cuad[A],reg=MON.reg[A];
     o+='<div class="reigrid"><div class="panel"><h3>Registro de la aplicación · '+AR[a]+'</h3>'+[['Enviado',reg[0]],['En registro',reg[1]],['Sin registro',reg[2]]].map(([l,v])=>hb(l,v,MON.n_nom,'var(--ink2)')).join('')+'<h3 style="margin-top:16px">Cuadernillos registrados</h3>'+[['C1 y C2 (se clasifican)',cuad[0]],['Solo C1',cuad[1]],['Solo C2',cuad[2]],['Ninguno',cuad[3]]].map(([l,v],i)=>hb(l,v,MON.n_nom,i?'var(--ink3)':'var(--ink)')).join('')+
       '<p class="note">"99" (sin responder) cuenta como incorrecta. Se clasifica solo a quien tiene los dos cuadernillos completos.</p></div><div class="panel"><h3>Descargas</h3><div class="dlb">'+
-      '<button data-lxls="1"><b>Resultados con los cortes actuales</b><span>Excel generado ahora: cortes, niveles por grado, UGEL, IE, competencias y estudiantes</span></button>'+
-      '<button data-base="4"><b>Puntos de corte acordados y resultados</b><span>Excel oficial: cortes acordados el 30/11/2026, niveles, competencias, UGEL, IE e ítems ordenados</span></button>'+
-      '<button data-base="5"><b>Cuaderno de ítems ordenados</b><span>Excel para revisar los cortes por rondas (opcional)</span></button></div></div></div>';
+      '<button data-lxls="1"><b>Resultados de la evaluación focalizada</b><span>Excel: niveles por grado, UGEL, IE, competencias y estudiantes</span></button>'+
+      
+      '</div></div></div>';
   }
   return o}
 function cutEditor(a){
@@ -1471,8 +1478,7 @@ function liveExcel(){const LVN=['Inicio','Proceso','Logrado'],AR2=['Comunicació
     if(t.comps.length)liveComp(a,gi).forEach(cc=>cp.push([AR2[a],g[2],cc.name,cc.K,cc.niv?Math.min(cc.cP,cc.K):'',cc.niv?(cc.cL>cc.K?'inalcanzable':cc.cL):'',r1(100*cc.sum/cc.n/cc.K),cc.niv?cc.i:'',cc.niv?cc.p:'',cc.niv?cc.l:'',cc.niv?r1(100*cc.l/cc.n):'']))})});
   LIVE.ST.forEach(s=>{const ie_=LIVE.IE[s[3]];est.push([s[s.length-2],LIVE.UG[s[2]],ie_[0],ie_[1],GR[s[1]][2],s[s.length-1],AR2[s[0]],s[4],LVN[lvl(s[0],s[1],s[4])]])});
   const H3=['Inicio','Proceso','Logrado','% Inicio','% Proceso','% Logrado'];
-  return xlsxBook([{name:'Cortes',headers:['Área','Grado','Proceso desde (correctas)','Logrado desde (correctas)','Proceso: domina hasta el ítem','Logrado: domina hasta el ítem','Acordado: Proceso','Acordado: Logrado','Origen del corte acordado','Calculado (regla 16/31): Proceso','Calculado (regla 16/31): Logrado','Modificado en este navegador'],rows:cortes},
-    {name:'Niveles por grado',headers:['Área','Grado','Estudiantes',...H3],rows:gr},{name:'Por UGEL',headers:['Área','Grado','UGEL','Estudiantes',...H3],rows:ug},
+  return xlsxBook([{name:'Niveles por grado',headers:['Área','Grado','Estudiantes',...H3],rows:gr},{name:'Por UGEL',headers:['Área','Grado','UGEL','Estudiantes',...H3],rows:ug},
     {name:'Por IE',headers:['Área','Grado','UGEL','Cód. modular','Institución educativa','Estudiantes',...H3],rows:ie},
     {name:'Competencias',headers:['Área','Grado','Competencia','Ítems','Proceso desde','Logrado desde','% de acierto','Inicio','Proceso','Logrado','% Logrado'],rows:cp},
     {name:'Estudiantes',headers:['Código de usuario','UGEL','Cód. modular','Institución educativa','Grado','Sección','Área','Aciertos (de 46)','Nivel de logro'],rows:est}])}
@@ -1558,7 +1564,7 @@ $('pg').addEventListener('click',e=>{const t=e.target;
   const lst=t.closest('[data-lst]');if(lst){const [gi,w,d]=lst.dataset.lst.split('|'),c=lcut(S.a,+gi);if(lset(+gi,w,c[w]+(+d))){const y=scrollY;render();scrollTo(0,y)}return}
   const lpg=t.closest('[data-lpg]');if(lpg){const [gi,w,v]=lpg.dataset.lpg.split('|');if(lset(+gi,w,+v)){const y=scrollY;render();scrollTo(0,y)}return}
   const lrs=t.closest('[data-lreset]');if(lrs){LC={};lsave();render();return}
-  const lx=t.closest('[data-lxls]');if(lx){saveFile('ERLA_Focalizada_resultados_con_cortes'+(anyMod()?'_modificados':'')+'.xlsx',liveExcel());return}
+  const lx=t.closest('[data-lxls]');if(lx){saveFile('ERLA_Focalizada_2026_resultados.xlsx',liveExcel());return}
   const lcp=t.closest('[data-lcopy]');if(lcp){const L=[];[0,1].forEach(a=>GR.forEach((g,gi)=>{const c=lcut(a,gi);L.push(['Comunicación','Matemática'][a]+' '+g[2]+': Proceso desde '+c.P+', Logrado desde '+c.L+' respuestas correctas'+(c.mod?' (modificado)':LIVE.T[lk(a,gi)].esp?' (acordado)':''))}));const m=$('lmsg'),show=x=>{if(m){m.textContent=x;m.style.color='var(--muted)'}};
     try{navigator.clipboard.writeText(L.join('\n')).then(()=>show('Cortes copiados.')).catch(()=>show(L.join(' · ')))}catch(err){show(L.join(' · '))}return}
   const fg=t.closest('[data-fg]');if(fg){FG=+fg.dataset.fg;FSEL=null;render();return}
